@@ -1,0 +1,17 @@
+{
+  "name": "aidlc-demo-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-DLC 실전 강의 데모 키트 (Before/After 비교)",
+  "scripts": {
+    "up": "node scripts/demo.mjs up all",
+    "down": "node scripts/demo.mjs down all",
+    "status": "node scripts/demo.mjs status",
+    "accept": "node scripts/demo.mjs accept all",
+    "hub": "node scripts/demo.mjs hub",
+    "stage": "node scripts/stage.mjs prepare all"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

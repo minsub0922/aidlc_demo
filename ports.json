@@ -1,0 +1,17 @@
+{
+  "hub": 4000,
+  "targets": {
+    "demo1-before": { "demo": "demo1", "kind": "before", "dir": "demo1-greenfield/before", "port": 4101, "livePort": 4301, "liveDir": "demo1-before" },
+    "demo1-after": {
+      "demo": "demo1", "kind": "after", "dir": "demo1-greenfield/after", "port": 4102, "livePort": 4302, "liveDir": "demo1-after",
+      "extraEnv": { "RESERVATION_PORT": 4111, "APPROVAL_PORT": 4112 },
+      "liveExtraEnv": { "RESERVATION_PORT": 4311, "APPROVAL_PORT": 4312 }
+    },
+    "demo2-before": { "demo": "demo2", "kind": "before", "dir": "demo2-brownfield/before", "port": 4201, "livePort": 4401, "liveDir": "demo2-before" },
+    "demo2-after": { "demo": "demo2", "kind": "after", "dir": "demo2-brownfield/after", "port": 4202, "livePort": 4402, "liveDir": ["demo2-after/dev-b", "demo2-after/dev-a"] }
+  },
+  "suites": {
+    "demo1": "demo1-greenfield/acceptance/cases.mjs",
+    "demo2": "demo2-brownfield/acceptance/cases.mjs"
+  }
+}

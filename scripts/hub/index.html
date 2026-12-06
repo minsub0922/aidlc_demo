@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-DLC 데모 허브</title>
+<style>
+  :root { --bg:#0f1318; --panel:#171d25; --line:#28313d; --ink:#e8edf4; --mute:#8b97a7; --acc:#5aa9ff; --ok:#3ecf8e; --bad:#ff6b6b; --warn:#f5a524; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:16px 28px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:19px; } .sp { flex:1; }
+  h2 { margin:0; font-size:15px; }
+  button, .btn { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:6px 13px; cursor:pointer; text-decoration:none; }
+  button:hover, .btn:hover { border-color:var(--acc); }
+  button.on { background:#20344d; border-color:var(--acc); }
+  main { padding:20px 28px; display:grid; gap:22px; }
+  .demo { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .demo > h2 { grid-column:1 / -1; color:var(--mute); font-weight:600; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
+  .top { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .tag { font-size:12px; font-weight:700; padding:2px 10px; border-radius:99px; }
+  .tag.before { background:#4a2a2a; color:#ffb4b4; } .tag.after { background:#1f4033; color:#8ff0c4; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--bad); } .dot.up { background:var(--ok); }
+  .mute { color:var(--mute); font-size:13px; }
+  .score { font-size:30px; font-weight:700; margin:6px 0 10px; } .score small { font-size:15px; color:var(--mute); font-weight:400; }
+  .bar { height:8px; border-radius:99px; background:#3a2323; overflow:hidden; margin-bottom:12px; } .bar i { display:block; height:100%; background:var(--ok); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:grid; grid-template-columns:20px 44px 1fr; gap:6px; padding:5px 0; border-top:1px solid var(--line); font-size:13.5px; }
+  li .x { color:var(--bad); } li .o { color:var(--ok); } li em { grid-column:3; color:var(--warn); font-style:normal; font-size:12.5px; }
+  li .id { color:var(--mute); }
+  @media (max-width: 900px) { .demo { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI-DLC 데모 허브</h1>
+  <span class="mute">같은 인수 테스트를 Before 와 After 에 돌린다</span>
+  <span class="sp"></span>
+  <button id="m0" class="on" onclick="mode(0)">사전 준비본</button>
+  <button id="m1" onclick="mode(1)">라이브 실행본</button>
+  <button onclick="runAll()">전체 인수 테스트 실행</button>
+</header>
+<main id="main"></main>
+<script>
+const TITLES = { demo1: 'Demo 1 · Greenfield — 사내 공용 장비 대여/반납 웹앱', demo2: 'Demo 2 · Brownfield — 주문/쿠폰 API: VIP 등급별 중복 할인 제한 + 만료 알림' };
+let live = 0, targets = [], reports = {};
+const key = (id) => `${id}:${live}`;
+function mode(v) { live = v; document.getElementById('m0').className = v ? '' : 'on'; document.getElementById('m1').className = v ? 'on' : ''; refresh(); }
+async function refresh() { targets = (await (await fetch('/api/status')).json()).targets; draw(); }
+function draw() {
+  let html = '';
+  for (const demo of ['demo1', 'demo2']) {
+    html += `<div class="demo"><h2>${TITLES[demo]}</h2>`;
+    for (const t of targets.filter((x) => x.demo === demo)) {
+      const port = live ? t.livePort : t.port, up = live ? t.liveUp : t.up, rep = reports[key(t.id)];
+      html += `<div class="card"><div class="top"><span class="tag ${t.kind}">${t.kind.toUpperCase()}</span><span class="dot ${up ? 'up' : ''}"></span>
+        <span class="mute">localhost:${port} ${up ? '' : '(꺼짐)'}</span><span class="sp"></span>
+        <a class="btn" href="http://localhost:${port}${demo === 'demo2' ? '/health' : '/'}" target="_blank">열기</a>
+        <button onclick="run('${t.id}')" ${up ? '' : 'disabled'}>인수 테스트 실행</button></div>`;
+      if (rep?.error) html += `<p class="mute">${rep.error}</p>`;
+      else if (rep) {
+        html += `<div class="score">${rep.passed} <small>/ ${rep.total} 통과</small></div><div class="bar"><i style="width:${(rep.passed / rep.total) * 100}%"></i></div><ul>` +
+          rep.results.map((r) => `<li><span class="${r.ok ? 'o' : 'x'}">${r.ok ? '✔' : '✘'}</span><span class="id">${r.id}</span><span>${r.title} <span class="mute">· ${r.policy}</span></span>${r.ok ? '' : `<em>${r.detail}</em>`}</li>`).join('') + '</ul>';
+      } else html += `<p class="mute">아직 실행하지 않았습니다.</p>`;
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('main').innerHTML = html;
+}
+async function run(id) {
+  reports[key(id)] = { error: '실행 중…' }; draw();
+  reports[key(id)] = await (await fetch(`/api/accept?target=${id}&live=${live}`, { method: 'POST' })).json(); draw();
+}
+async function runAll() { for (const t of targets) if (live ? t.liveUp : t.up) await run(t.id); }
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>
