@@ -114,6 +114,10 @@ aidlc unit claim dashboard --team "개발자 C"
 aidlc unit status
 ```
 
+## 7. 데모는 여기까지
+
+`workshop` 플랜에는 이 뒤로 dashboard Unit 구축, Build and Test, CI Pipeline, Operation 단계(배포, 관측, 사고 대응 등)가 남아 있습니다. 데모에서는 진행하지 않고, 결과는 준비본(포트 4102)으로 보여 줍니다. 세션은 그대로 닫습니다. 상태는 파일에 남아 있어 나중에 `/aidlc` 로 이어 갈 수 있습니다.
+
 ## 막혔을 때
 
 | 증상 | 대처 |

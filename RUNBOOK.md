@@ -136,6 +136,8 @@ node scripts/checkpoint.mjs goto demo1-after cp1c-units-built
 
 말할 것 (14:50 증거 요약 화면에서): "main 은 이 Unit 의 설계·생성 단계를 다시 돌리지 않습니다. 개발자 A 의 승인·리뷰 기록이 Unit 과 함께 들어왔고, pin 이 그 기록과 산출물 지문을 다시 확인했습니다."
 
+라이브 구간은 여기서 끝납니다. `workshop` 플랜에는 이 뒤로 dashboard Unit 구축, Build and Test, CI Pipeline, Operation 단계가 남아 있지만 데모에서는 진행하지 않습니다. 세션은 그대로 닫습니다. 상태는 파일에 남습니다.
+
 ### 1-B After 확인 (19:00 – 20:00)
 
 | 시각 | 하는 일 | 화면 |

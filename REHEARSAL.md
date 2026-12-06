@@ -93,6 +93,8 @@ node scripts/checkpoint.mjs save demo1-after cp1a-questions
 
 4번까지 한 뒤 dashboard Unit 도 끝까지 만들어 두면 리허설 결과를 After 로 쓸 수 있습니다 (6장).
 
+`workshop` 플랜에는 Build and Test 뒤로 CI Pipeline 과 Operation 단계(배포, 관측, 사고 대응 등)가 남아 있습니다. 배포 환경이 필요한 단계이므로 이 데모에서는 돌리지 않습니다. Build and Test 승인까지 한 뒤 `/aidlc park` 로 멈춥니다.
+
 ### Demo 2 (`live/demo2-after`)
 
 | # | 여기까지 진행 | 참고 | 저장 |
