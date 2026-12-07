@@ -158,7 +158,8 @@ def find(path: str | os.PathLike, pattern: str) -> list[pathlib.Path]:
 
 def worktree(project: str | os.PathLike, slug: str) -> pathlib.Path:
     """AI-DLC 가 만든 worktree 경로 (.aidlc/worktrees/bolt-<8자리>_<slug>)."""
-    hits = sorted(pathlib.Path(project).glob(f".aidlc/worktrees/*_{slug}"))
+    hits = sorted(p for p in pathlib.Path(project).glob(f".aidlc/worktrees/*_{slug}")
+                  if p.is_dir() and not p.name.startswith("._"))
     if not hits:
         raise RuntimeError(f"worktree 가 없습니다: {project}/.aidlc/worktrees/*_{slug}")
     return hits[0]
