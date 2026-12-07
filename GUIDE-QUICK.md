@@ -15,7 +15,9 @@
 └──────────────────────────┴──────────────────────────┘
 ```
 
-- `$DEMO` = 레포의 부모 폴더. 4칸에는 자동으로 들어가고, 그 밖의 터미널에서는 먼저 `export DEMO="$HOME/aidlc-lecture"` (레포가 `/Volumes/T7/lecture/aidlc/aidlc-demo` 이면 `export DEMO=/Volumes/T7/lecture/aidlc`)
+- 절대 경로는 쓰지 않는다. `$REPO` = 레포 최상위, `$LIVE` = 레포 옆의 `live` 폴더 (2장에서 정함, 4칸에는 자동)
+- `live/`, `checkpoints/` 는 레포 **옆**에 스크립트가 만든다. 직접 만들지 않는다 (레포 밖에 두는 이유는 GUIDE 0-2)
+- 새 터미널을 열면 레포 폴더로 `cd` 한 뒤 2장의 경로 변수 세 줄을 다시 입력
 - 체크포인트 `save`·`goto` 전에는 그 폴더의 Claude Code 를 `/exit`
 
 ---
@@ -29,36 +31,46 @@ curl -fsSL https://github.com/awslabs/aidlc-workflows/releases/latest/download/i
 aidlc version
 ```
 
-## 2. 폴더 만들기, 레포 받기 (처음 한 번)
+## 2. 레포 받기, 경로 변수 정하기 (처음 한 번)
+
+이미 받은 레포가 있으면 첫 블록은 건너뛰고 그 레포 폴더로 `cd`.
 
 ```bash
-export DEMO="$HOME/aidlc-lecture"
-mkdir -p "$DEMO" && cd "$DEMO"
+mkdir aidlc-lecture && cd aidlc-lecture
 git clone https://github.com/minsub0922/aidlc_demo.git aidlc-demo
 cd aidlc-demo
+```
+
+레포 폴더 안에서:
+
+```bash
+export REPO="$(git rev-parse --show-toplevel)"
+export LIVE="$(cd "$REPO/.." && pwd)/live"
+echo "REPO=$REPO"; echo "LIVE=$LIVE"
 ```
 
 ## 3. 라이브 폴더와 출발점 체크포인트 (처음 한 번)
 
 ```bash
-cd "$DEMO/aidlc-demo"
+cd "$REPO"
 node scripts/stage.mjs prepare all
+ls "$LIVE"
 ```
 
 ```bash
-cd "$DEMO/live/demo1-after"
+cd "$LIVE/demo1-after"
 aidlc config --harness claude --yes && aidlc doctor
 git add -A && git commit -m "AI-DLC 설정"
 ```
 
 ```bash
-cd "$DEMO/live/demo2-after/dev-a"
+cd "$LIVE/demo2-after/dev-a"
 aidlc config --harness claude --yes && aidlc doctor
 git add -A && git commit -m "AI-DLC 설정" && git push
 ```
 
 ```bash
-cd "$DEMO/aidlc-demo"
+cd "$REPO"
 node scripts/checkpoint.mjs save demo1-before cp1-before-ready
 node scripts/checkpoint.mjs save demo1-after  cp1-ready
 node scripts/checkpoint.mjs save demo2-before cp2-before-ready
@@ -69,9 +81,13 @@ node scripts/checkpoint.mjs save demo2-after  cp2-ready
 
 ## 4. 시작 루틴 (리허설·강의 때마다)
 
+레포 폴더로 `cd` 한 뒤:
+
 ```bash
-export DEMO="$HOME/aidlc-lecture"
-cd "$DEMO/aidlc-demo"
+export REPO="$(git rev-parse --show-toplevel)"
+export LIVE="$(cd "$REPO/.." && pwd)/live"
+ls "$LIVE"
+cd "$REPO"
 git switch main && git pull
 git switch -c demo/$(date +%Y%m%d-%H%M)
 ```
@@ -177,7 +193,7 @@ express
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1a-questions
+node "$REPO/scripts/checkpoint.mjs" save demo1-after cp1a-questions
 claude
 ```
 
@@ -219,9 +235,9 @@ P13 수령: 신청자 본인만, 대여 시작일부터.
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-before cp1-before-built
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-before --live
-node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo1-before --live
+node "$REPO/scripts/checkpoint.mjs" save demo1-before cp1-before-built
+node "$REPO/scripts/demo.mjs" up demo1-before --live
+node "$REPO/scripts/demo.mjs" accept demo1-before --live
 ```
 
 **③**
@@ -232,10 +248,10 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo1-before --live
 
 ```bash
 npm test 2>&1 | tail -8
-git diff --no-index --stat "$DEMO/aidlc-demo/demo2-brownfield/base/src" "$DEMO/live/demo2-before/src"
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo2-before cp2-before-built
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-before --live
-node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo2-before --live
+git diff --no-index --stat "$REPO/demo2-brownfield/base/src" "$LIVE/demo2-before/src"
+node "$REPO/scripts/checkpoint.mjs" save demo2-before cp2-before-built
+node "$REPO/scripts/demo.mjs" up demo2-before --live
+node "$REPO/scripts/demo.mjs" accept demo2-before --live
 ```
 
 기동 실패면 그 칸에서 `claude` →
@@ -287,7 +303,7 @@ platform 코드 계획 ▶ **Approve** → ⏸ 생성·검증 → ▶ **Approve*
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1b-skeleton-approved
+node "$REPO/scripts/checkpoint.mjs" save demo1-after cp1b-skeleton-approved
 ```
 
 ### 5-8. ① ② 개발자 A, B · `cp1c-units-built`
@@ -295,7 +311,7 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1b-skeleton-ap
 **②**
 
 ```bash
-cd "$DEMO/live/demo1-after"
+cd "$LIVE/demo1-after"
 aidlc engine worktree create --slug reservation --base main
 aidlc engine worktree create --slug approval-notify --base main
 ```
@@ -303,7 +319,7 @@ aidlc engine worktree create --slug approval-notify --base main
 **①**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
 aidlc unit claim reservation --team "개발자 A"
 claude
 ```
@@ -311,7 +327,7 @@ claude
 **②**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
 aidlc unit claim approval-notify --team "개발자 B"
 claude
 ```
@@ -331,7 +347,7 @@ claude
 **②** (①② 둘 다 닫은 뒤)
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1c-units-built
+node "$REPO/scripts/checkpoint.mjs" save demo1-after cp1c-units-built
 ```
 
 ### 5-9. ④ `cp2a-re-done`
@@ -343,8 +359,8 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1c-units-built
 ```
 
 ```bash
-ls "$DEMO"/live/demo2-after/dev-a/aidlc/spaces/default/codekb/*/
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo2-after cp2a-re-done
+ls "$LIVE"/demo2-after/dev-a/aidlc/spaces/default/codekb/*/
+node "$REPO/scripts/checkpoint.mjs" save demo2-after cp2a-re-done
 claude
 ```
 
@@ -398,7 +414,7 @@ N4 알림 배치는 쿠폰 상태를 읽기만 하고 주문 트랜잭션과 분
 ```bash
 git push
 git show --stat HEAD | head -30
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo2-after cp2b-parked-pushed
+node "$REPO/scripts/checkpoint.mjs" save demo2-after cp2b-parked-pushed
 ```
 
 `commit-record` 가 안 될 때 (위 `git push` 대신):
@@ -412,7 +428,7 @@ git add aidlc && git commit -m "AI-DLC 기록: 역공학·요구사항 승인까
 **②**
 
 ```bash
-cd "$DEMO/live/demo1-after"
+cd "$LIVE/demo1-after"
 aidlc unit claim dashboard --team "개발자 C"
 aidlc unit status
 ```
@@ -420,16 +436,16 @@ aidlc unit status
 **①**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
 aidlc unit publish reservation --commit
 ```
 
 **②**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
 aidlc unit publish approval-notify --commit
-cd "$DEMO/live/demo1-after"
+cd "$LIVE/demo1-after"
 claude
 ```
 
@@ -461,7 +477,7 @@ claude
 aidlc unit claim dashboard --team "개발자 C"
 aidlc unit status
 git log --oneline --graph -8
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1d-landed
+node "$REPO/scripts/checkpoint.mjs" save demo1-after cp1d-landed
 ```
 
 ### 5-12. ③ ④ 담당자 교체 · `cp2c-built`
@@ -469,7 +485,7 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1d-landed
 **③**
 
 ```bash
-cd "$DEMO/live/demo2-after"
+cd "$LIVE/demo2-after"
 git clone remote.git dev-b
 cd dev-b
 claude
@@ -498,9 +514,9 @@ claude
 **④**
 
 ```bash
-cd "$DEMO/live/demo2-after/dev-b"
+cd "$LIVE/demo2-after/dev-b"
 aidlc engine audit history --stage requirements-analysis
-cd "$DEMO/live/demo2-after/dev-a"
+cd "$LIVE/demo2-after/dev-a"
 ```
 
 **③** 코드 계획 ▶ **Approve** → ⏸ 생성 → Build and Test ▶ **Approve**
@@ -512,9 +528,9 @@ cd "$DEMO/live/demo2-after/dev-a"
 ```bash
 npm test 2>&1 | tail -8
 git diff --stat origin/main -- src test
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo2-after cp2c-built
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-after --live
-node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo2-after --live
+node "$REPO/scripts/checkpoint.mjs" save demo2-after cp2c-built
+node "$REPO/scripts/demo.mjs" up demo2-after --live
+node "$REPO/scripts/demo.mjs" accept demo2-after --live
 ```
 
 ### 5-13. ② dashboard · `cp1e-built`
@@ -522,7 +538,7 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo2-after --live
 **②**
 
 ```bash
-cd "$DEMO/live/demo1-after"
+cd "$LIVE/demo1-after"
 claude
 ```
 
@@ -541,8 +557,8 @@ claude
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-after --live
-node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo1-after --live
+node "$REPO/scripts/demo.mjs" up demo1-after --live
+node "$REPO/scripts/demo.mjs" accept demo1-after --live
 ```
 
 기동 실패면 `claude` →
@@ -552,13 +568,13 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" accept demo1-after --live
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" save demo1-after cp1e-built
+node "$REPO/scripts/checkpoint.mjs" save demo1-after cp1e-built
 ```
 
 ### 5-14. 확인 (16개)
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" list
+node "$REPO/scripts/checkpoint.mjs" list
 ```
 
 ---
@@ -568,7 +584,7 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" list
 http://localhost:4000 → ▶ **라이브 실행본** → ▶ **전체 인수 테스트 실행**
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/demo.mjs" accept all --live
+node "$REPO/scripts/demo.mjs" accept all --live
 ```
 
 http://localhost:4301 (Before) · http://localhost:4302 (After) 에서 같은 순서로:
@@ -580,14 +596,14 @@ http://localhost:4301 (Before) · http://localhost:4302 (After) 에서 같은 �
 5. ▶ **이팀장** → 김사원 건 ▶ **승인**
 
 ```bash
-git diff --no-index --stat "$DEMO/aidlc-demo/demo2-brownfield/base/src" "$DEMO/live/demo2-before/src"
-git -C "$DEMO/live/demo2-after/dev-b" diff --stat origin/main -- src test
+git diff --no-index --stat "$REPO/demo2-brownfield/base/src" "$LIVE/demo2-before/src"
+git -C "$LIVE/demo2-after/dev-b" diff --stat origin/main -- src test
 ```
 
 ## 7. 브랜치에 커밋 (push 하지 않음)
 
 ```bash
-cd "$DEMO/aidlc-demo"
+cd "$REPO"
 git branch --show-current
 node scripts/collect.mjs demo1-before
 node scripts/collect.mjs demo1-after
@@ -673,7 +689,7 @@ express
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1a-questions && cd "$DEMO/live/demo1-after" && claude
+node "$REPO/scripts/checkpoint.mjs" goto demo1-after cp1a-questions && cd "$LIVE/demo1-after" && claude
 ```
 
 ```text
@@ -689,7 +705,7 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1a-questions &
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1b-skeleton-approved && cd "$DEMO/live/demo1-after"
+node "$REPO/scripts/checkpoint.mjs" goto demo1-after cp1b-skeleton-approved && cd "$LIVE/demo1-after"
 ls aidlc/spaces/default/intents/*/inception/units-generation/ aidlc/spaces/default/intents/*/inception/contract-design/
 claude
 ```
@@ -709,14 +725,14 @@ claude
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-before --live
+node "$REPO/scripts/demo.mjs" up demo1-before --live
 ```
 
 **①** (10:00 까지 안 끝났으면, `/exit` 뒤)
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-before cp1-before-built && cd "$DEMO/live/demo1-before"
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-before --live
+node "$REPO/scripts/checkpoint.mjs" goto demo1-before cp1-before-built && cd "$LIVE/demo1-before"
+node "$REPO/scripts/demo.mjs" up demo1-before --live
 ```
 
 허브 → Demo 1 Before ▶ **인수 테스트 실행**
@@ -728,7 +744,7 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-before --live
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-before --live
+node "$REPO/scripts/demo.mjs" up demo2-before --live
 ```
 
 ### 8-7. 12:00 ① ② 팀 핸드오프
@@ -736,7 +752,7 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-before --live
 **②**
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1c-units-built && cd "$DEMO/live/demo1-after"
+node "$REPO/scripts/checkpoint.mjs" goto demo1-after cp1c-units-built && cd "$LIVE/demo1-after"
 aidlc unit status
 aidlc unit claim dashboard --team "개발자 C"
 ```
@@ -744,16 +760,16 @@ aidlc unit claim dashboard --team "개발자 C"
 **①**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_reservation | head -1)"
 aidlc unit publish reservation --commit
 ```
 
 **②**
 
 ```bash
-cd "$(ls -d "$DEMO"/live/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
+cd "$(ls -d "$LIVE"/demo1-after/.aidlc/worktrees/*_approval-notify | head -1)"
 aidlc unit publish approval-notify --commit
-cd "$DEMO/live/demo1-after" && claude
+cd "$LIVE/demo1-after" && claude
 ```
 
 ```text
@@ -788,7 +804,7 @@ git log --oneline --graph -8
 90초를 넘기면 (`/exit` 뒤):
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1d-landed && cd "$DEMO/live/demo1-after"
+node "$REPO/scripts/checkpoint.mjs" goto demo1-after cp1d-landed && cd "$LIVE/demo1-after"
 aidlc unit status && git log --oneline --graph -8
 ```
 
@@ -797,14 +813,14 @@ aidlc unit status && git log --oneline --graph -8
 **②**
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo1-after cp1e-built && cd "$DEMO/live/demo1-after"
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo1-after --live
+node "$REPO/scripts/checkpoint.mjs" goto demo1-after cp1e-built && cd "$LIVE/demo1-after"
+node "$REPO/scripts/demo.mjs" up demo1-after --live
 ```
 
 **①**
 
 ```bash
-cd "$DEMO/live/demo1-before"
+cd "$LIVE/demo1-before"
 ```
 
 허브 → Demo 1 After ▶ **인수 테스트 실행** → 6장 화면 조작 (4301 · 4302)
@@ -814,20 +830,20 @@ cd "$DEMO/live/demo1-before"
 아직 돌고 있으면 `/exit` 후:
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo2-before cp2-before-built && cd "$DEMO/live/demo2-before"
+node "$REPO/scripts/checkpoint.mjs" goto demo2-before cp2-before-built && cd "$LIVE/demo2-before"
 ```
 
 ```bash
 npm test 2>&1 | tail -8
-git diff --no-index --stat "$DEMO/aidlc-demo/demo2-brownfield/base/src" "$DEMO/live/demo2-before/src"
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-before --live
+git diff --no-index --stat "$REPO/demo2-brownfield/base/src" "$LIVE/demo2-before/src"
+node "$REPO/scripts/demo.mjs" up demo2-before --live
 ```
 
 허브 → Demo 2 Before ▶ **인수 테스트 실행**
 
 ### 8-10. 22:00 ④ 역공학
 
-편집기: `$DEMO/live/demo2-after/dev-a/aidlc/spaces/default/codekb/*/architecture.md`
+편집기: `$LIVE/demo2-after/dev-a/aidlc/spaces/default/codekb/*/architecture.md`
 
 ▶ **Approve** → 5-10 의 답 붙여 넣기
 
@@ -838,7 +854,7 @@ node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-before --live
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo2-after cp2a-re-done && cd "$DEMO/live/demo2-after/dev-a" && claude
+node "$REPO/scripts/checkpoint.mjs" goto demo2-after cp2a-re-done && cd "$LIVE/demo2-after/dev-a" && claude
 ```
 
 ```text
@@ -854,14 +870,14 @@ node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo2-after cp2a-re-done && 
 ```
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo2-after cp2b-parked-pushed && cd "$DEMO/live/demo2-after/dev-a"
+node "$REPO/scripts/checkpoint.mjs" goto demo2-after cp2b-parked-pushed && cd "$LIVE/demo2-after/dev-a"
 git log --stat -1
 ```
 
 **③**
 
 ```bash
-cd "$DEMO/live/demo2-after" && git clone remote.git dev-b && cd dev-b && claude
+cd "$LIVE/demo2-after" && git clone remote.git dev-b && cd dev-b && claude
 ```
 
 ```text
@@ -877,7 +893,7 @@ cd "$DEMO/live/demo2-after" && git clone remote.git dev-b && cd dev-b && claude
 **④**
 
 ```bash
-cd "$DEMO/live/demo2-after/dev-b" && aidlc engine audit history --stage requirements-analysis
+cd "$LIVE/demo2-after/dev-b" && aidlc engine audit history --stage requirements-analysis
 ```
 
 ⏸ 코드 계획 파일 목록 → 33:30 **③**
@@ -889,14 +905,14 @@ cd "$DEMO/live/demo2-after/dev-b" && aidlc engine audit history --stage requirem
 **④**
 
 ```bash
-node "$DEMO/aidlc-demo/scripts/checkpoint.mjs" goto demo2-after cp2c-built && cd "$DEMO/live/demo2-after/dev-a"
-node "$DEMO/aidlc-demo/scripts/demo.mjs" up demo2-after --live
+node "$REPO/scripts/checkpoint.mjs" goto demo2-after cp2c-built && cd "$LIVE/demo2-after/dev-a"
+node "$REPO/scripts/demo.mjs" up demo2-after --live
 ```
 
 **③**
 
 ```bash
-cd "$DEMO/live/demo2-after/dev-b"
+cd "$LIVE/demo2-after/dev-b"
 npm test 2>&1 | tail -8
 git diff --stat origin/main -- src test
 ```
@@ -912,7 +928,7 @@ git diff --stat origin/main -- src test
 ## 9. 정리
 
 ```bash
-cd "$DEMO/aidlc-demo"
+cd "$REPO"
 node scripts/demo.mjs down all --live
 pkill -f scripts/hub/server.mjs
 tmux kill-session -t aidlc
@@ -924,7 +940,7 @@ git switch main
 ## 부록 A. `demo-test` 준비본 (로컬에 있을 때만)
 
 ```bash
-cd "$DEMO/aidlc-demo"
+cd "$REPO"
 git switch demo-test
 node scripts/demo.mjs up all
 node scripts/demo.mjs accept all
