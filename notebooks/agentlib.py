@@ -214,6 +214,23 @@ def require_trust(project: str | os.PathLike) -> None:
 
 # ---------------------------------------------------------------- 에이전트
 
+def clean_appledouble(project: str | os.PathLike) -> int:
+    """macOS 가 exFAT·네트워크 드라이브에 만드는 '._*' 부속 파일을 하네스 설정 폴더에서 지운다.
+
+    Codex 는 .codex/rules/ 의 모든 파일을 읽는데, '._default.rules' 같은 이진 파일이 있으면
+    'stream did not contain valid UTF-8' 로 멈춘다. 다른 디스크에서는 지울 것이 없어 아무 일도 하지 않는다.
+    """
+    n = 0
+    for sub in (".codex", ".agents", ".claude"):
+        d = pathlib.Path(project) / sub
+        if d.is_dir():
+            for f in d.rglob("._*"):
+                if f.is_file():
+                    f.unlink()
+                    n += 1
+    return n
+
+
 class Agent:
     """codex exec 세션 하나. start() 로 시작하고 say() 로 이어서 입력한다."""
 
@@ -255,6 +272,7 @@ class Agent:
         n = len(list(self.logdir.glob("turn-*.jsonl"))) + 1
         base = self.logdir / f"turn-{n:02d}"
         base.with_suffix(".prompt.txt").write_text(prompt, encoding="utf-8")
+        clean_appledouble(self.cwd)
         print(f"▶ [{self.name}] 턴 {n}  ({self.model or MODEL}, {self.effort or EFFORT})  in {self.cwd}")
         print("  입력: " + prompt.strip().splitlines()[0][:200] + (" …" if len(prompt.strip().splitlines()) > 1 else ""))
         started = time.time()
