@@ -59,6 +59,8 @@ def sh(cmd: str | list, cwd: str | os.PathLike | None = None, check: bool = Fals
     """명령을 실행하고 출력을 그대로 보여 준다. (종료 코드, 출력) 을 돌려준다."""
     shell = isinstance(cmd, str)
     shown = cmd if shell else " ".join(str(c) for c in cmd)
+    if cwd and pathlib.Path(cwd).is_dir():
+        clean_appledouble(cwd)   # exFAT 의 '._*' 때문에 git 이 내는 'non-monotonic index' 경고 방지
     print(f"$ {shown}" + (f"    (in {cwd})" if cwd else ""))
     proc = subprocess.Popen(
         cmd, cwd=cwd, shell=shell, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -177,6 +179,32 @@ def aidlc_state(project: str | os.PathLike, head: int = 60) -> None:
     show(d / "aidlc-state.md", head)
 
 
+def audit(project: str | os.PathLike, stage: str | None = None, width: int = 110) -> None:
+    """AI-DLC 감사 기록(누가 언제 무엇을 묻고 답하고 승인했나)을 시간순 표로 보여 준다.
+
+    `aidlc engine audit history [--stage <slug>]` 의 JSON 을 읽기 쉽게 줄인 것이다.
+    """
+    cmd = ["aidlc", "engine", "audit", "history"] + (["--stage", stage] if stage else [])
+    r = subprocess.run(cmd, cwd=project, capture_output=True, text=True)
+    try:
+        data = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        print(r.stdout or r.stderr)
+        return
+    print(f"$ {' '.join(cmd)}    (in {project})")
+    for ev in data.get("events", []):
+        f = ev.get("fields", {})
+        if ev.get("event") == "QUESTION_ANSWERED":
+            detail = f.get("Details") or f.get("Person Reply") or ""
+        else:
+            detail = f.get("Person Reply") or f.get("Decision") or f.get("Details") or f.get("Stage", "")
+        who = f.get("Git Name") or f.get("Agent") or ""
+        line = " ".join(str(detail).replace("\\n", " ").split())
+        if len(line) > width:
+            line = line[:width] + " …"
+        print(f"{ev.get('timestamp', '')[11:19]}  {ev.get('event', ''):22} {who:22} {line}")
+
+
 # ---------------------------------------------------------------- AI-DLC 하네스 준비
 
 def setup_aidlc_codex(project: str | os.PathLike, commit: bool = True, push: bool = False) -> None:
@@ -221,7 +249,7 @@ def clean_appledouble(project: str | os.PathLike) -> int:
     'stream did not contain valid UTF-8' 로 멈춘다. 다른 디스크에서는 지울 것이 없어 아무 일도 하지 않는다.
     """
     n = 0
-    for sub in (".codex", ".agents", ".claude"):
+    for sub in (".codex", ".agents", ".claude", ".git"):
         d = pathlib.Path(project) / sub
         if d.is_dir():
             for f in d.rglob("._*"):
