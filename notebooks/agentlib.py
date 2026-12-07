@@ -263,10 +263,15 @@ def clean_appledouble(project: str | os.PathLike) -> int:
 class Agent:
     """codex exec 세션 하나. start() 로 시작하고 say() 로 이어서 입력한다."""
 
-    def __init__(self, name: str, cwd, model: str | None = None, effort: str | None = None):
-        """cwd 는 경로 또는 경로를 돌려주는 함수 (아직 없는 worktree 처럼 나중에 정해지는 폴더용)."""
+    def __init__(self, name: str, cwd, model: str | None = None, effort: str | None = None, writable: list | None = None):
+        """cwd 는 경로 또는 경로를 돌려주는 함수 (아직 없는 worktree 처럼 나중에 정해지는 폴더용).
+
+        writable: 샌드박스(workspace-write)에서 추가로 쓸 수 있게 할 폴더. git worktree 에서 일하는 에이전트는
+        main 저장소의 .git 이 필요하다 (AI-DLC 문서: 비대화형에서는 writable_roots 에 <main repo>/.git).
+        """
         self.name = name
         self._cwd = cwd
+        self.writable = [str(w) for w in (writable or [])]
         self.model = model
         self.effort = effort
         self.logdir = LOGS / name
@@ -290,8 +295,12 @@ class Agent:
         return self.thread_file.read_text().strip() if self.thread_file.exists() else None
 
     def _common(self) -> list[str]:
-        return ["--json", "--skip-git-repo-check",
+        args = ["--json", "--skip-git-repo-check",
                 "-m", self.model or MODEL, "-c", f'model_reasoning_effort="{self.effort or EFFORT}"']
+        if self.writable:
+            roots = ", ".join(json.dumps(w) for w in self.writable)
+            args += ["-c", f"sandbox_workspace_write.writable_roots=[{roots}]"]
+        return args
 
     def start(self, prompt: str) -> str:
         """새 세션으로 첫 입력을 보낸다. 같은 이름의 이전 세션 기록은 새 세션으로 바뀐다."""
