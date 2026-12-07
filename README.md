@@ -6,6 +6,7 @@
 |---|---|
 | [GUIDE.md](GUIDE.md) | 처음 볼 때. `main` 에서 브랜치를 만들고 4분할 터미널로 Demo 1·2 Before/After 를 동시에 돌리는 단계별 안내 |
 | [GUIDE-QUICK.md](GUIDE-QUICK.md) | GUIDE 에서 설명을 뺀 버전. 입력할 명령·프롬프트만 순서대로 |
+| [notebooks/](notebooks/README.md) | Demo 1·2 의 Before / After 를 Jupyter 노트북으로 셀 하나씩 실행하며 보기 (Codex CLI) |
 | [RUNBOOK.md](RUNBOOK.md) | 강의 당일. 40분 타임라인과 입력할 프롬프트·명령 전문 |
 | [REHEARSAL.md](REHEARSAL.md) | 강의 전. 한 번 끝까지 돌려 체크포인트를 떠 두는 절차 |
 | [prompts/](prompts/) | 붙여 넣을 프롬프트와 정책 답안 원문 |

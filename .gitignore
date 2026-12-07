@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 *.log
 ._*
+__pycache__/
+.ipynb_checkpoints/
