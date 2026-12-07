@@ -244,19 +244,25 @@ def require_trust(project: str | os.PathLike) -> None:
 # ---------------------------------------------------------------- 에이전트
 
 def clean_appledouble(project: str | os.PathLike) -> int:
-    """macOS 가 exFAT·네트워크 드라이브에 만드는 '._*' 부속 파일을 하네스 설정 폴더에서 지운다.
+    """macOS 가 exFAT·네트워크 드라이브에 만드는 '._*' 부속 파일을 작업 폴더에서 지운다 (node_modules 제외).
 
     Codex 는 .codex/rules/ 의 모든 파일을 읽는데, '._default.rules' 같은 이진 파일이 있으면
-    'stream did not contain valid UTF-8' 로 멈춘다. 다른 디스크에서는 지울 것이 없어 아무 일도 하지 않는다.
+    'stream did not contain valid UTF-8' 로 멈추고, AI-DLC 는 이 파일들을 '승인 전에 바뀐 파일' 로 잡는다.
+    다른 디스크에서는 지울 것이 없어 아무 일도 하지 않는다.
     """
     n = 0
-    for sub in (".codex", ".agents", ".claude", ".git"):
-        d = pathlib.Path(project) / sub
-        if d.is_dir():
-            for f in d.rglob("._*"):
-                if f.is_file():
-                    f.unlink()
+    root = pathlib.Path(project)
+    if not root.is_dir():
+        return 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != "node_modules"]
+        for f in filenames:
+            if f.startswith("._"):
+                try:
+                    os.unlink(os.path.join(dirpath, f))
                     n += 1
+                except OSError:
+                    pass
     return n
 
 
