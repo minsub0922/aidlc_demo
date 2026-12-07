@@ -5,6 +5,7 @@
 | 문서 | 언제 보나 |
 |---|---|
 | [GUIDE.md](GUIDE.md) | 처음 볼 때. 폴더 만들기부터 강의 당일까지 복사·붙여 넣기로 따라 하는 단계별 안내 |
+| [GUIDE-QUICK.md](GUIDE-QUICK.md) | GUIDE 에서 설명을 뺀 버전. 입력할 명령·프롬프트만 순서대로 |
 | [RUNBOOK.md](RUNBOOK.md) | 강의 당일. 40분 타임라인과 입력할 프롬프트·명령 전문 |
 | [REHEARSAL.md](REHEARSAL.md) | 강의 전. 한 번 끝까지 돌려 체크포인트를 떠 두는 절차 |
 | [prompts/](prompts/) | 붙여 넣을 프롬프트와 정책 답안 원문 |
