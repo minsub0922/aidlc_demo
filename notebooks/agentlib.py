@@ -272,6 +272,14 @@ class Agent:
         self.logdir = LOGS / name
         self.logdir.mkdir(parents=True, exist_ok=True)
         self.thread_file = self.logdir / "thread_id"
+        self._buffer: list[str] | None = None   # parallel() 에서 출력을 모아 두는 곳
+
+    def _print(self, *parts, end="\n", flush=False) -> None:
+        text = " ".join(str(p) for p in parts) + end
+        if self._buffer is not None:
+            self._buffer.append(text)
+        else:
+            print(text, end="", flush=flush)
 
     @property
     def cwd(self) -> pathlib.Path:
@@ -302,8 +310,8 @@ class Agent:
         base = self.logdir / f"turn-{n:02d}"
         base.with_suffix(".prompt.txt").write_text(prompt, encoding="utf-8")
         clean_appledouble(self.cwd)
-        print(f"▶ [{self.name}] 턴 {n}  ({self.model or MODEL}, {self.effort or EFFORT})  in {self.cwd}")
-        print("  입력: " + prompt.strip().splitlines()[0][:200] + (" …" if len(prompt.strip().splitlines()) > 1 else ""))
+        self._print(f"▶ [{self.name}] 턴 {n}  ({self.model or MODEL}, {self.effort or EFFORT})  in {self.cwd}")
+        self._print("  입력: " + prompt.strip().splitlines()[0][:200] + (" …" if len(prompt.strip().splitlines()) > 1 else ""))
         started = time.time()
         last = ""
         with open(base.with_suffix(".jsonl"), "w", encoding="utf-8") as log, open(base.with_suffix(".stderr.txt"), "w", encoding="utf-8") as err:
@@ -319,18 +327,18 @@ class Agent:
                     last = self._render(ev) or last
                     if time.time() - started > TURN_TIMEOUT:
                         proc.kill()
-                        print(f"\n✘ 한 턴 최대 시간({TURN_TIMEOUT // 60}분)을 넘겨 중단했습니다.")
+                        self._print(f"\n✘ 한 턴 최대 시간({TURN_TIMEOUT // 60}분)을 넘겨 중단했습니다.")
                         break
                 proc.wait()
             except KeyboardInterrupt:
                 proc.kill()
                 raise
         mins = (time.time() - started) / 60
-        print(f"■ [{self.name}] 턴 {n} 끝 ({mins:.1f}분, 종료 코드 {proc.returncode}). 기록: {base.with_suffix('.jsonl')}")
+        self._print(f"■ [{self.name}] 턴 {n} 끝 ({mins:.1f}분, 종료 코드 {proc.returncode}). 기록: {base.with_suffix('.jsonl')}")
         if proc.returncode not in (0, None):
-            print("  stderr 마지막 줄:")
+            self._print("  stderr 마지막 줄:")
             for l in base.with_suffix(".stderr.txt").read_text(encoding="utf-8", errors="replace").splitlines()[-5:]:
-                print("   ", l)
+                self._print("   ", l)
         return last
 
     def _render(self, ev: dict) -> str | None:
@@ -339,34 +347,77 @@ class Agent:
             self.thread_file.write_text(ev.get("thread_id", ""))
             return None
         if t in ("error", "turn.failed"):
-            print(f"✘ {json.dumps(ev, ensure_ascii=False)[:500]}")
+            self._print(f"✘ {json.dumps(ev, ensure_ascii=False)[:500]}")
             return None
         if t == "turn.completed":
             u = ev.get("usage", {})
-            print(f"  (토큰: 입력 {u.get('input_tokens', 0):,} / 출력 {u.get('output_tokens', 0):,})")
+            self._print(f"  (토큰: 입력 {u.get('input_tokens', 0):,} / 출력 {u.get('output_tokens', 0):,})")
             return None
         item = ev.get("item") or {}
         kind = item.get("type")
         if t == "item.started" and kind == "command_execution":
-            print(f"  $ {item.get('command', '')[:300]}")
+            self._print(f"  $ {item.get('command', '')[:300]}")
         elif t == "item.completed" and kind == "command_execution":
             out = (item.get("aggregated_output") or "").rstrip().splitlines()
             code = item.get("exit_code")
             tail = out[-6:] if len(out) > 6 else out
             for l in tail:
-                print(f"    │ {l[:200]}")
+                self._print(f"    │ {l[:200]}")
             if code not in (0, None):
-                print(f"    └ 종료 코드 {code}")
+                self._print(f"    └ 종료 코드 {code}")
         elif t == "item.completed" and kind == "file_change":
             for c in item.get("changes", []):
-                print(f"  ✎ {c.get('kind', '')} {c.get('path', '')}")
+                self._print(f"  ✎ {c.get('kind', '')} {c.get('path', '')}")
         elif t == "item.completed" and kind == "agent_message":
             text = item.get("text", "")
-            print("\n🤖 " + text.replace("\n", "\n   ") + "\n")
+            self._print("\n🤖 " + text.replace("\n", "\n   ") + "\n")
             return text
         elif t == "item.completed" and kind in ("reasoning",):
             pass
         return None
+
+
+def parallel(*turns) -> list:
+    """여러 에이전트의 턴을 동시에 실행한다. 각 인자는 (에이전트, "start"|"say", 입력).
+
+        A.parallel((devB, "start", "$aidlc --claim u3-approval-notify"),
+                   (main, "say", "Approve"))
+
+    실행하는 동안은 1분마다 경과만 보여 주고, 끝나면 에이전트별 출력을 차례로 보여 준다.
+    """
+    import threading
+
+    results = [None] * len(turns)
+    errors = [None] * len(turns)
+
+    def run(i, agent, method, text):
+        try:
+            results[i] = getattr(agent, method)(text)
+        except Exception as e:  # noqa: BLE001
+            errors[i] = e
+
+    for agent, _, _ in turns:
+        agent._buffer = []
+    threads = [threading.Thread(target=run, args=(i, *t)) for i, t in enumerate(turns)]
+    names = ", ".join(a.name for a, _, _ in turns)
+    print(f"⏩ 동시에 실행: {names}", flush=True)
+    started = time.time()
+    for t in threads:
+        t.start()
+    while any(t.is_alive() for t in threads):
+        for t in threads:
+            t.join(timeout=60)
+            break
+        if any(t.is_alive() for t in threads):
+            done = [a.name for (a, _, _), t in zip(turns, threads) if not t.is_alive()]
+            print(f"   … {(time.time() - started) / 60:.0f}분 경과" + (f" (끝남: {', '.join(done)})" if done else ""), flush=True)
+    for agent, _, _ in turns:
+        out, agent._buffer = agent._buffer, None
+        print("\n" + "".join(out), end="")
+    for e in errors:
+        if e:
+            raise e
+    return results
 
 
 # ---------------------------------------------------------------- HTTP
