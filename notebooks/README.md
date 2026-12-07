@@ -62,3 +62,28 @@ python3 notebooks/run.py notebooks/demo1-after.ipynb --from 12   # 12번째 셀�
 | `A.up` · `A.accept` · `A.checkpoint` | 띄우기 · 인수 테스트 · 체크포인트 (레포 스크립트 호출) |
 | `A.tree` · `A.show` · `A.find` · `A.aidlc_state` | 폴더 구조 · 파일 내용 · 파일 찾기 · AI-DLC 진행 상태 |
 | `A.demo1_scenario(포트)` | Demo 1 화면 시나리오(겹치는 예약, 다른 부서 팀장 승인)를 API 로 |
+
+## 사전 실행 결과 (2026-12-07, Codex `gpt-6.2-sol` medium)
+
+레포 옆에 `aidlc-already-done/` 를 두고 이 노트북들을 끝까지 돌린 결과가 있습니다. 레포에는 올리지 않았습니다.
+
+| 위치 | 내용 |
+|---|---|
+| `aidlc-already-done/aidlc-demo` (로컬 브랜치 `already-done`) | 출력이 저장된 노트북 4개. 실제로 오간 질문·답, 막힌 곳과 복구 과정이 셀로 남아 있음 |
+| `aidlc-already-done/live/` | 에이전트가 만든 앱과 AI-DLC 기록 (`demo1-after/aidlc/…`, `demo2-after/dev-a`, `dev-b` 등) |
+| `aidlc-already-done/live/_logs/<이름>/turn-NN.jsonl` | 에이전트 원본 기록 (턴마다) |
+| `aidlc-already-done/checkpoints/` | 체크포인트 12개 |
+
+| 노트북 | 인수 테스트 | 한 줄 요약 |
+|---|---|---|
+| demo1-before | 5 / 14 | 9분 동안 질문 없이 정책을 정함. 승인 대기끼리 겹치는 예약 통과 |
+| demo1-after | 14 / 14 | 역질문(답안지에 없던 빈틈까지), 팀 병렬, pin 의 영수증 검사, land 후 대기 해제 |
+| demo2-before | 12 / 12 | 기존 규칙은 지켰지만 등급 한도를 혼자 정함 (SILVER 1장 — 팀 정책은 2장) |
+| demo2-after | 12 / 12 | 역공학 → 요구사항 → 개발자 B 가 git 만으로 이어받아 구축 (`npm test` 27건) |
+
+## 비대화형 실행에서 알아 둘 것
+
+- **사람이 셸에서 하는 단계**: AI-DLC 의 Codex 설정은 `workspace-write` 샌드박스라 `.git` 이 읽기 전용입니다. claim 은 에이전트에 `writable=[<main>/.git]` 을 주면 되지만, worktree 의 커밋·publish 와 main 의 land 는 `codex exec` 에서 막힙니다. 템플릿은 `aidlc unit publish … --commit`, `aidlc unit land …` 를 `A.sh` 로 실행합니다.
+- **main checkout 에서 Unit 을 claim 하지 않습니다.** 그 checkout 이 작업용으로 묶여 스스로 pin 할 수 없습니다. 사전 실행에서는 dashboard 를 main 에서 claim 했다가 막혔습니다. 템플릿은 dashboard 를 개발자 C 의 worktree 에서 만듭니다.
+- **사전 실행과 다른 부분 (검증 안 됨)**: demo1-after 템플릿의 셸 `aidlc unit publish … --commit`(사전 실행에서는 사람이 커밋한 뒤 `$aidlc unit publish`)과 dashboard worktree 흐름은 사전 실행에서 그대로 돌려 보지 못했습니다. AI-DLC 가 안내한 명령과 approval-notify 에서 검증된 순서를 따랐습니다.
+- 외장 드라이브(exFAT)에서는 macOS 가 `._*` 파일을 만듭니다. `agentlib` 이 에이전트 입력과 셸 명령 전에 작업 폴더의 `._*` 를 지웁니다.
