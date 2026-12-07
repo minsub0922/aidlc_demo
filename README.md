@@ -4,7 +4,7 @@
 
 | 문서 | 언제 보나 |
 |---|---|
-| [GUIDE.md](GUIDE.md) | 처음 볼 때. 폴더 만들기부터 강의 당일까지 복사·붙여 넣기로 따라 하는 단계별 안내 |
+| [GUIDE.md](GUIDE.md) | 처음 볼 때. `main` 에서 브랜치를 만들고 4분할 터미널로 Demo 1·2 Before/After 를 동시에 돌리는 단계별 안내 |
 | [GUIDE-QUICK.md](GUIDE-QUICK.md) | GUIDE 에서 설명을 뺀 버전. 입력할 명령·프롬프트만 순서대로 |
 | [RUNBOOK.md](RUNBOOK.md) | 강의 당일. 40분 타임라인과 입력할 프롬프트·명령 전문 |
 | [REHEARSAL.md](REHEARSAL.md) | 강의 전. 한 번 끝까지 돌려 체크포인트를 떠 두는 절차 |
@@ -68,5 +68,6 @@ node scripts/demo.mjs down all
 | `node scripts/stage.mjs prepare all` | 라이브 실행용 작업 폴더를 `../live/` 에 만든다 |
 | `node scripts/checkpoint.mjs save\|goto\|list` | 작업 폴더 스냅샷 저장·복원 (`../checkpoints/`) |
 | `node scripts/collect.mjs <대상>` | 라이브 결과를 `before/` `after/` 로 가져온다 |
+| `bash scripts/panes.sh` | 4분할 tmux 세션: ① Demo1 Before ② Demo1 After ③ Demo2 Before ④ Demo2 After |
 
 `--live` 를 붙이면 레포 안의 준비본 대신 `../live/` 의 실행 결과를 대상으로 합니다. (`up demo1-after --live`)

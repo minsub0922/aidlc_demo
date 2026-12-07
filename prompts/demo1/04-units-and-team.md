@@ -29,6 +29,7 @@ Unit 사이의 계약은 이렇게 잡아줘.
 - approval-notify 는 그 사건을 읽어 승인 요청과 알림을 만들고, 승인 결과만 reservation 에 돌려준다: POST /reservations/:id/decision
 - dashboard 는 두 Unit 의 조회 API 만 호출한다. 예약·승인 규칙을 갖지 않는다.
 - 외부 API 모양은 CONTRACT.md 그대로.
+- 실행: 루트 package.json 의 npm start 하나로 Unit 들을 함께 띄운다. 공개 포트는 PORT, reservation 은 RESERVATION_PORT, approval-notify 는 APPROVAL_PORT 환경변수.
 ```
 
 확인할 산출물: `inception/contract-design/contract-summary.md`

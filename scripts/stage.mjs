@@ -16,7 +16,11 @@ const git = (cwd, ...args) => {
   if (r.status !== 0) throw new Error(`git ${args.join(' ')}\n${r.stderr}`);
   return r.stdout.trim();
 };
-const copy = (from, to) => fs.cpSync(from, to, { recursive: true });
+// macOS 가 exFAT·네트워크 드라이브에 만드는 '._*' (AppleDouble) 파일은 복사하지도, 커밋하지도 않는다.
+// 커밋되면 클론할 때 macOS 가 새로 만든 같은 이름 파일과 부딪혀 checkout 이 실패한다.
+const junk = (p) => path.basename(p).startsWith('._') || path.basename(p) === '.DS_Store';
+const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (p) => !junk(p) });
+const IGNORE = '._*\n.DS_Store\n';
 const ident = ['-c', 'user.name=demo', '-c', 'user.email=demo@example.com'];
 
 const TARGETS = {
@@ -29,6 +33,7 @@ const TARGETS = {
   'demo1-after'(dir) {
     fs.mkdirSync(dir, { recursive: true });
     copy(path.join(ROOT, 'demo1-greenfield', 'CONTRACT.md'), path.join(dir, 'CONTRACT.md'));
+    fs.writeFileSync(path.join(dir, '.gitignore'), IGNORE);
     git(dir, 'init', '-q', '-b', 'main');
     git(dir, 'add', '-A');
     git(dir, ...ident, 'commit', '-q', '-m', '공통 기술 조건');
@@ -44,6 +49,7 @@ const TARGETS = {
     const seed = path.join(dir, '_seed');
     copy(path.join(ROOT, 'demo2-brownfield', 'base'), seed);
     copy(path.join(ROOT, 'demo2-brownfield', 'CONTRACT.md'), path.join(seed, 'CONTRACT.md'));
+    fs.writeFileSync(path.join(seed, '.gitignore'), IGNORE);
     git(seed, 'init', '-q', '-b', 'main');
     git(seed, 'add', '-A');
     git(seed, ...ident, 'commit', '-q', '-m', 'coupon-api v3.4.1');

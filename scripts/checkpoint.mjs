@@ -19,8 +19,10 @@ if (cmd === 'list') {
   if (!fs.existsSync(CHECKPOINTS)) {
     console.log('저장된 체크포인트가 없습니다.');
   } else {
-    for (const t of fs.readdirSync(CHECKPOINTS)) {
-      for (const n of fs.readdirSync(path.join(CHECKPOINTS, t))) {
+    // 폴더만 본다 (macOS 가 exFAT 드라이브에 만드는 '._*' 파일 제외)
+    const dirs = (p) => fs.readdirSync(p, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('._')).map((d) => d.name);
+    for (const t of dirs(CHECKPOINTS)) {
+      for (const n of dirs(path.join(CHECKPOINTS, t))) {
         const st = fs.statSync(path.join(CHECKPOINTS, t, n));
         console.log(`${t.padEnd(14)} ${n.padEnd(28)} ${st.mtime.toLocaleString()}`);
       }
